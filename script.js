@@ -26,6 +26,7 @@
   // pin counts per gate type (inputs / outputs)
   const SPEC = {
     input: { ins: 0, outs: 1, label: 'T' },
+    clock: { ins: 0, outs: 1, label: '⏱' },
     and:   { ins: 2, outs: 1, label: '&' },
     or:    { ins: 2, outs: 1, label: '≥1' },
     not:   { ins: 1, outs: 1, label: "1'" },
@@ -50,11 +51,13 @@
   let playing = false;
   let timer = null;
   let tickHz = 5;
+  const WAVE_MAX = 64;
+  let waveHistory = [];       // array of Maps/objects { id -> 0|1 }
 
   const els = {};
   ['gc-svg','layer-wires','layer-gates','layer-ghost','gc-status','toast-region',
    'btn-play','btn-step','tick-speed','btn-preset-half','btn-preset-sr',
-   'btn-export','btn-import','import-file'].forEach((id)=>{ els[id]=document.getElementById(id); });
+   'btn-export','btn-import','import-file','timing-canvas','btn-clear-wave'].forEach((id)=>{ els[id]=document.getElementById(id); });
 
   const layerWires = els['layer-wires'];
   const layerGates = els['layer-gates'];
@@ -207,6 +210,7 @@
   function evaluateGate(type, ins, current) {
     switch (type) {
       case 'input': return current;              // user-driven toggle, held between ticks
+      case 'clock': return current ? 0 : 1;      // oscillates every tick
       case 'and':   return (ins[0] && ins[1]) ? 1 : 0;
       case 'or':    return (ins[0] || ins[1]) ? 1 : 0;
       case 'not':   return ins[0] ? 0 : 1;
@@ -234,7 +238,83 @@
     });
     // commit the buffer (this is the "write to next" half of double buffering)
     next.forEach(function (v, id) { const g = gateById(id); if (g) g.value = v; });
+    recordWave();
     repaintValues();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * LIVE SQUARE-WAVE TIMING DIAGRAM (Canvas)
+   * ------------------------------------------------------------------ */
+  function watchedGates() {
+    const out = [];
+    gates.forEach(function (g) {
+      if (g.type === 'clock' || g.type === 'input' || g.type === 'led') out.push(g);
+    });
+    return out.slice(0, 5);
+  }
+  function recordWave() {
+    const snap = {};
+    watchedGates().forEach(function (g) { snap[g.id] = g.value ? 1 : 0; });
+    waveHistory.push(snap);
+    if (waveHistory.length > WAVE_MAX) waveHistory.shift();
+    drawWave();
+  }
+  function clearWave() {
+    waveHistory = [];
+    drawWave();
+  }
+  function drawWave() {
+    const c = els['timing-canvas'];
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+    const list = watchedGates();
+    if (!list.length) return;
+    const labelW = 64;
+    const plotW = W - labelW - 8;
+    const rowH = H / list.length;
+    const stepX = plotW / Math.max(1, WAVE_MAX - 1);
+
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textBaseline = 'middle';
+
+    list.forEach(function (g, idx) {
+      const yTop = idx * rowH + 4;
+      const yBot = (idx + 1) * rowH - 4;
+      const yMid = (yTop + yBot) / 2;
+      // label
+      ctx.fillStyle = g.value ? '#16A34A' : '#7A8095';
+      const tag = (g.type === 'clock' ? 'CLK' : (g.type === 'led' ? 'LED' : 'IN')) + ':' + g.id;
+      ctx.fillText(tag.slice(0, 8), 6, yMid);
+
+      // baseline
+      ctx.strokeStyle = 'rgba(42,48,64,0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(labelW, yBot);
+      ctx.lineTo(W - 8, yBot);
+      ctx.stroke();
+
+      if (!waveHistory.length) return;
+      ctx.strokeStyle = g.type === 'clock' ? '#FACC15' : (g.type === 'led' ? '#16A34A' : '#7DD3FC');
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let t = 0; t < waveHistory.length; t++) {
+        const val = waveHistory[t][g.id] ? 1 : 0;
+        const x = labelW + t * stepX;
+        const y = val ? yTop : yBot;
+        if (t === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          const prevY = (waveHistory[t - 1][g.id] ? 1 : 0) ? yTop : yBot;
+          if (prevY !== y) ctx.lineTo(x, prevY); // crisp square-wave vertical edge
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+    });
   }
 
   function play()  {
@@ -472,6 +552,7 @@
     if (typeof data.idSeq === 'number') idSeq = data.idSeq + 1; // stop imported ids from clashing (Q2)
     selectedId = null;
     render(); repaintValues();
+    clearWave();
   }
   function loadPreset(type) {
     let data = null;
@@ -595,6 +676,7 @@
     els['btn-export'].addEventListener('click', exportJSON);
     els['btn-import'].addEventListener('click', function () { els['import-file'].click(); });
     els['import-file'].addEventListener('change', importJSON);
+    if (els['btn-clear-wave']) els['btn-clear-wave'].addEventListener('click', clearWave);
   }
 
   /* ------------------------------------------------------------------ *

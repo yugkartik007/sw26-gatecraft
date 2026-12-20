@@ -46,6 +46,7 @@
       <fieldset class="palette" aria-label="Gates">
         <legend>GATES</legend>
         <button class="pal" data-gate="input"  type="button"><span class="sym">T</span>Toggle</button>
+        <button class="pal" data-gate="clock"  type="button"><span class="sym">⏱</span>Clock</button>
         <button class="pal" data-gate="and"    type="button"><span class="sym">&amp;</span>AND</button>
         <button class="pal" data-gate="or"     type="button"><span class="sym">≥1</span>OR</button>
         <button class="pal" data-gate="not"    type="button"><span class="sym">1'</span>NOT</button>
@@ -94,10 +95,15 @@
         <span><i class="sw hi"></i> HIGH&nbsp;1</span>
         <span><i class="sw lo"></i> LOW&nbsp;0</span>
       </div>
+      <div class="timing-dock" aria-label="Live square-wave timing diagram">
+        <div class="timing-head">
+          <span>TIMING DIAGRAM <small>(LAST 64 TICKS · CLOCK / INPUT / LED)</small></span>
+          <button id="btn-clear-wave" class="wave-btn" type="button">CLEAR WAVE</button>
+        </div>
+        <canvas id="timing-canvas" width="900" height="92"></canvas>
+      </div>
       <p class="gc-hint">
-        1) Pick a gate, click a cell to place it &nbsp;·&nbsp; 2) press a wire handle
-        (○ out → ● in) to connect &nbsp;·&nbsp; 3) click a gate to select, <kbd>Del</kbd> to
-        delete (wires clean up too) &nbsp;·&nbsp; 4) PLAY the sim — feedback circuits stay stable.
+        1) Pick a gate, click a cell to place it &nbsp;·&nbsp; 2) drag a gate to move or wire (○ out → ● in) &nbsp;·&nbsp; 3) <kbd>Del</kbd> deletes gate + wires &nbsp;·&nbsp; 4) <kbd>Space</kbd> single-steps.
       </p>
     </section>
   </main>

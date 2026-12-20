@@ -36,6 +36,8 @@ https://yugkartik007.github.io/sw26-gatecraft/
 - ✅ **Export/Import JSON** (Blob download + `FileReader` import, guarded)
 - ✅ **localStorage autosave** on every mutation + restore on boot
 - ✅ **Two one-click presets**: Half Adder and SR-Latch
+- ✅ **(Optional) Clock Pulse (`⏱ Clock`) component** that oscillates `0 ↔ 1` every simulation tick
+- ✅ **(Optional) Live Square-Wave Timing Diagram (`<canvas>`)** plotting the last 64 ticks for Clock, Toggle Input, and LED signals
 
 **Also:** `idSeq` bump after import so newly placed gates can't collide with imported IDs (Q2).
 

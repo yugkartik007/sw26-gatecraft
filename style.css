@@ -102,12 +102,33 @@ body {
 /* ---------- workspace ---------- */
 .gc-workspace {
   position: relative; min-height: 0; min-width: 0;
+  display: flex; flex-direction: column;
   background:
     radial-gradient(circle at 15% 10%, rgba(29,78,216,.12) 0, transparent 40%),
     var(--bg);
   overflow: hidden;
 }
-#gc-svg { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+#gc-svg { width: 100%; flex: 1 1 auto; min-height: 0; display: block; cursor: crosshair; touch-action: none; }
+
+.timing-dock {
+  flex: 0 0 auto;
+  background: var(--panel);
+  border-top: var(--border);
+  padding: 6px 12px 8px;
+}
+.timing-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 10px; letter-spacing: 1px; color: var(--gold);
+  margin-bottom: 4px;
+}
+.timing-head small { color: var(--muted); font-size: 9px; }
+.wave-btn {
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  background: var(--bg); color: var(--ink); border: 1.5px solid #2A3040;
+  padding: 3px 8px; cursor: pointer;
+}
+.wave-btn:hover { border-color: var(--gold); }
+#timing-canvas { width: 100%; height: 92px; display: block; background: var(--bg); border: 1.5px solid #2A3040; }
 
 .gc-legend {
   position: absolute; top: 10px; right: 10px;
@@ -119,10 +140,10 @@ body {
 .gc-legend .sw.hi { background: var(--hi); }
 .gc-legend .sw.lo { background: var(--lo); }
 .gc-hint {
-  position: absolute; bottom: 10px; left: 10px; right: 10px;
+  flex: 0 0 auto;
   font-size: 10px; letter-spacing: .3px; color: var(--muted);
-  background: rgba(17,21,31,.8); border: 2px solid #2A3040;
-  padding: 7px 10px; margin: 0; z-index: 5; line-height: 1.6;
+  background: var(--panel); border-top: 1.5px solid #2A3040;
+  padding: 6px 12px; margin: 0; line-height: 1.5;
 }
 .gc-hint kbd { border: 1.5px solid var(--muted); padding: 1px 4px; font-size: 9px; }
 
