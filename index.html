@@ -1,22 +1,4 @@
 <!doctype html>
-<!-- ============================================================================
-  TASK_05 — GATECRAFT.JS :: GateCraft (Lite) — Digital Logic Simulator
-  Script Wars 2026 · Pure Vanilla HTML / CSS / JS · No Fabric/Konva/React-Flow
-
-  CHECKPOINT MAP (judging anchors)
-  CP1 (150) Workspace & Wiring: place/drag/delete AND·OR·NOT·XOR·Toggle·LED on a
-        fixed grid; wire output pin → input pin; HIGH(1)/LOW(0) visuals on
-        wires, pins, LEDs (code: workspace render, placeGate(), wire mode,
-        HIGH/LOW class propagation)
-  CP2 (150) Feedback-Safe Tick Engine: double-buffered stepSimulation() — gates
-        read the PREVIOUS tick's wire values, write the NEXT buffer — so an
-        SR-Latch / oscillator simulates without recursion or stack overflow;
-        Play/Pause/Single-Step/Tick-Speed controls
-        (code: stepSimulation(), evaluateGate(), play/pause/step, tickSpeed)
-  CP3 (100) Save, Load & Preset: JSON export/import + localStorage autosave +
-        one-click presets (Half Adder, SR-Latch)
-        (code: exportJSON(), importJSON(), autosave(), loadPreset())
-============================================================================= -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -41,8 +23,7 @@
   </header>
 
   <main class="gc-stage">
-    <!-- ===================== TOOLBAR / PALETTE ===================== -->
-    <section id="toolbar" class="gc-tool" aria-label="Gate palette and controls">
+        <section id="toolbar" class="gc-tool" aria-label="Gate palette and controls">
       <fieldset class="palette" aria-label="Gates">
         <legend>GATES</legend>
         <button class="pal" data-gate="input"  type="button"><span class="sym">T</span>Toggle</button>
@@ -76,8 +57,7 @@
       </div>
     </section>
 
-    <!-- ===================== WORKSPACE (fixed-grid SVG) ===================== -->
-    <section class="gc-workspace" aria-label="Circuit workspace">
+        <section class="gc-workspace" aria-label="Circuit workspace">
       <svg id="gc-svg" role="application"
            aria-label="Circuit canvas — select a gate type, click a grid cell to place it; drag from an output pin to an input pin to wire">
         <defs>

@@ -1,20 +1,3 @@
-/* ============================================================================
-   GATECRAFT :: script.js — fixed-grid digital logic workbench +
-   double-buffered tick engine (feedback-safe). Zero console noise.
-
-   DATA MODEL
-   - gates:  Map<id, { id, type, gx, gy, value }>; 1 grid cell = 40px
-   - wires:  Map<id, { id, fromId, toId, toPin }>  — toId is a gate id, toPin
-     is the input-pin index; value is DERIVED from the driving gate.
-   - Pin geometry (40px cell, gate fills its cell):
-       out pin  = (gx*40 + 40, gy*40 + 20)
-       in  pin0 = (gx*40,     gy*40 + 10)   (2-input gates)
-       in  pin1 = (gx*40,     gy*40 + 30)
-       1-input  = (gx*40,     gy*40 + 20)
-   - Double-buffered tick: read every gate's inputs from the PREVIOUS tick's
-     gate.value, compute ALL next outputs into a buffer, then commit. No
-     recursive getOutput → SR-latch / oscillator cannot stack-overflow.
-============================================================================= */
 'use strict';
 
 (function () {
@@ -34,9 +17,7 @@
     led:   { ins: 1, outs: 0, label: '●' },
   };
 
-  /* ------------------------------------------------------------------ *
-   * STATE
-   * ------------------------------------------------------------------ */
+  // STATE
   let gates = new Map();
   let wires = new Map();
   let idSeq = 1;
@@ -63,9 +44,7 @@
   const layerGates = els['layer-gates'];
   const layerGhost = els['layer-ghost'];
 
-  /* ------------------------------------------------------------------ *
-   * SMALL HELPERS
-   * ------------------------------------------------------------------ */
+  // SMALL HELPERS
   function svgEl(tag, attrs) {
     const e = document.createElementNS(SVG_NS, tag);
     if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -97,9 +76,7 @@
     return { x: p.x, y: p.y };
   }
 
-  /* ------------------------------------------------------------------ *
-   * GATE FACTORY + RENDER
-   * ------------------------------------------------------------------ */
+  // GATE FACTORY + RENDER
   function addGate(type, gx, gy) {
     const id = nextId();
     const g = { id, type, gx, gy, value: type === 'input' ? 0 : 0 };
@@ -204,9 +181,7 @@
       (wires.size ? ' · ' + wires.size + ' WIRE' + (wires.size === 1 ? '' : 'S') : '');
   }
 
-  /* ------------------------------------------------------------------ *
-   * DOUBLE-BUFFERED TICK ENGINE  (README Q1)
-   * ------------------------------------------------------------------ */
+  // DOUBLE-BUFFERED TICK ENGINE
   function evaluateGate(type, ins, current) {
     switch (type) {
       case 'input': return current;              // user-driven toggle, held between ticks
@@ -242,9 +217,7 @@
     repaintValues();
   }
 
-  /* ------------------------------------------------------------------ *
-   * LIVE SQUARE-WAVE TIMING DIAGRAM (Canvas)
-   * ------------------------------------------------------------------ */
+  // LIVE SQUARE-WAVE TIMING DIAGRAM (Canvas)
   function watchedGates() {
     const out = [];
     gates.forEach(function (g) {
@@ -335,9 +308,7 @@
   }
   function stepOnce() { pause(); stepSimulation(); }
 
-  /* ------------------------------------------------------------------ *
-   * PLACEMENT / DELETION / WIRING INTERACTION
-   * ------------------------------------------------------------------ */
+  // PLACEMENT / DELETION / WIRING INTERACTION
   function cellFromPoint(px, py) {
     const gx = Math.max(0, Math.min(29, Math.floor(px / CELL)));
     const gy = Math.max(0, Math.min(17, Math.floor(py / CELL)));
@@ -368,7 +339,7 @@
   function deleteGate(id) {
     const g = gateById(id);
     if (!g) return;
-    // cleanly remove every wire touching this gate (README Q2)
+    // cleanly remove every wire touching this gate
     let removed = 0;
     wires.forEach(function (w, wid) { if (w.fromId === id || w.toId === id) { wires.delete(wid); removed += 1; } });
     gates.delete(id);
@@ -407,7 +378,7 @@
     wireGhost = null;
   }
 
-  /* ---- pointer handling on the SVG ---------------------------------- */
+  // pointer handling on the SVG
   els['gc-svg'].addEventListener('pointerdown', function (ev) {
     const pt = svgPoint(ev);
     const target = ev.target;
@@ -527,9 +498,7 @@
     }
   });
 
-  /* ------------------------------------------------------------------ *
-   * SAVE / LOAD / PRESETS  (CP3)
-   * ------------------------------------------------------------------ */
+  // SAVE / LOAD / PRESETS  (CP3)
   function snapshot() {
     return {
       version: 1,
@@ -648,9 +617,7 @@
     ev.target.value = '';
   }
 
-  /* ------------------------------------------------------------------ *
-   * PALETTE + CONTROLS
-   * ------------------------------------------------------------------ */
+  // PALETTE + CONTROLS
   function wirePalette() {
     document.querySelectorAll('.pal').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -679,9 +646,7 @@
     if (els['btn-clear-wave']) els['btn-clear-wave'].addEventListener('click', clearWave);
   }
 
-  /* ------------------------------------------------------------------ *
-   * BOOT
-   * ------------------------------------------------------------------ */
+  // BOOT
   function boot() {
     wirePalette();
     wireControls();
