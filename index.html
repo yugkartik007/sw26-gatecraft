@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>GateCraft — Digital Logic Simulator</title>
   <meta name="description" content="Fixed-grid digital logic workbench: place gates, wire pins, run a double-buffered tick simulation, save/load JSON.">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <a class="skip-link" href="#toolbar">Skip to toolbar</a>
@@ -59,19 +59,29 @@
         <button id="btn-preset-osc" class="ctrl" type="button">∿ OSCILLATOR</button>
         <button id="btn-preset-gated" class="ctrl" type="button">⏣ GATED LATCH</button>
         <button id="btn-share" class="ctrl" type="button">🔗 SHARE</button>
+        <button id="btn-export-png" class="ctrl" type="button">⤓ PNG</button>
         <button id="btn-export" class="ctrl" type="button">⤓ JSON</button>
         <button id="btn-import" class="ctrl" type="button">⤒ IMPORT</button>
+        <label class="speed">
+          <span>BOARD</span>
+          <select id="board-size" aria-label="Circuit board size">
+            <option value="1" selected>1200×720</option>
+            <option value="1.5">1800×1080</option>
+            <option value="2">2400×1440</option>
+          </select>
+        </label>
         <button id="btn-clear" class="ctrl" type="button">✕ CLEAR</button>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
       </div>
     </section>
 
         <section class="gc-workspace" aria-label="Circuit workspace">
+      <div class="svg-scroll">
       <svg id="gc-svg" role="application"
            aria-label="Circuit canvas — select a gate type, click a grid cell to place it; drag from an output pin to an input pin to wire">
         <defs>
-          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E2530" stroke-width="1"/>
+          <pattern id="grid" width="52" height="52" patternUnits="userSpaceOnUse">
+            <path d="M 52 0 L 0 0 0 52" fill="none" stroke="#1E2530" stroke-width="1"/>
           </pattern>
         </defs>
         <g id="layer-grid"><rect x="0" y="0" width="1200" height="720" fill="url(#grid)"/></g>
@@ -79,6 +89,7 @@
         <g id="layer-gates"></g>
         <g id="layer-ghost"></g>
       </svg>
+      </div>
 
       <div class="gc-legend" aria-hidden="true">
         <span><i class="sw hi"></i> HIGH&nbsp;1</span>
@@ -109,6 +120,6 @@
   </div>
 
   <div id="toast-region" class="toasts" role="status" aria-live="polite"></div>
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>

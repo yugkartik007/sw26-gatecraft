@@ -1,7 +1,7 @@
 'use strict';
 
 (function () {
-  const CELL = 40;
+  const CELL = 52;
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const SAVE_KEY = 'gatecraft.board.v1';
   const HZ_OPTIONS = [1, 2, 5, 10, 25, 50];
@@ -43,9 +43,9 @@
 
   const els = {};
   ['gc-svg','layer-wires','layer-gates','layer-ghost','gc-status','toast-region',
-   'btn-play','btn-step','tick-speed','btn-undo','btn-redo','btn-truth',
+   'btn-play','btn-step','tick-speed','board-size','btn-undo','btn-redo','btn-truth',
    'btn-preset-half','btn-preset-sr','btn-preset-osc','btn-preset-gated',
-   'btn-share','btn-export','btn-import','btn-clear','import-file',
+   'btn-share','btn-export-png','btn-export','btn-import','btn-clear','import-file',
    'timing-canvas','btn-clear-wave','truth-modal','btn-close-truth','truth-body','truth-note'].forEach((id)=>{ els[id]=document.getElementById(id); });
 
   const layerWires = els['layer-wires'];
@@ -63,7 +63,7 @@
   function inPin(g, i) {
     const p = gatePos(g);
     if (SPEC[g.type].ins === 1) return { x: p.x, y: p.y + CELL/2 };
-    return { x: p.x, y: p.y + (i === 0 ? 10 : 30) };
+    return { x: p.x, y: p.y + (i === 0 ? 14 : CELL - 14) };
   }
   function gateById(id) { return gates.get(id); }
   function nextId() { return 'n' + (idSeq++); }
@@ -129,12 +129,12 @@
     // input pins
     for (let i = 0; i < SPEC[g.type].ins; i++) {
       const ip = inPin(g, i);
-      grp.appendChild(svgEl('circle', { cx: ip.x, cy: ip.y, r: 5, 'class': 'pin pin-in', 'data-gate': g.id, 'data-pin': i, 'data-role': 'in' }));
+      grp.appendChild(svgEl('circle', { cx: ip.x, cy: ip.y, r: 6.5, 'class': 'pin pin-in', 'data-gate': g.id, 'data-pin': i, 'data-role': 'in' }));
     }
     // output pin
     if (SPEC[g.type].outs) {
       const op = outPin(g);
-      grp.appendChild(svgEl('circle', { cx: op.x, cy: op.y, r: 5, 'class': 'pin pin-out', 'data-gate': g.id, 'data-pin': 0, 'data-role': 'out' }));
+      grp.appendChild(svgEl('circle', { cx: op.x, cy: op.y, r: 6.5, 'class': 'pin pin-out', 'data-gate': g.id, 'data-pin': 0, 'data-role': 'out' }));
     }
     return grp;
   }
@@ -869,6 +869,36 @@
     loadPreset('half'); // default demo board
   }
 
+  function exportPNG() {
+    const svg = els['gc-svg'];
+    if (!svg) return;
+    const w = parseInt(svg.style.width, 10) || 1200;
+    const h = parseInt(svg.style.height, 10) || 720;
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(w));
+    clone.setAttribute('height', String(h));
+    const xml = new XMLSerializer().serializeToString(clone);
+    const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = function () {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0B0D13';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = 'gatecraft-circuit.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('CIRCUIT EXPORTED AS PNG.', 'ok');
+    };
+    img.src = url;
+  }
+
   function exportJSON() {
     const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -927,7 +957,19 @@
     if (els['btn-preset-osc']) els['btn-preset-osc'].addEventListener('click', function () { loadPreset('osc'); });
     if (els['btn-preset-gated']) els['btn-preset-gated'].addEventListener('click', function () { loadPreset('gated'); });
     if (els['btn-share']) els['btn-share'].addEventListener('click', shareCircuit);
+    if (els['btn-export-png']) els['btn-export-png'].addEventListener('click', exportPNG);
     els['btn-export'].addEventListener('click', exportJSON);
+    if (els['board-size']) {
+      els['board-size'].addEventListener('change', function () {
+        const s = Number(els['board-size'].value) || 1;
+        const bw = Math.round(1200 * s), bh = Math.round(720 * s);
+        els['gc-svg'].style.width = bw + 'px';
+        els['gc-svg'].style.height = bh + 'px';
+        const rect = els['gc-svg'].querySelector('#layer-grid rect');
+        if (rect) { rect.setAttribute('width', String(bw)); rect.setAttribute('height', String(bh)); }
+        toast('BOARD SIZE: ' + bw + '×' + bh, 'info');
+      });
+    }
     els['btn-import'].addEventListener('click', function () { els['import-file'].click(); });
     if (els['btn-clear']) els['btn-clear'].addEventListener('click', clearBoard);
     els['import-file'].addEventListener('change', importJSON);
