@@ -43,6 +43,7 @@
   let selectedId = null;        // gate selected for deletion / wire origin
   let placing = null;          // gate type currently being placed (from palette)
   let wiring = null;          // { fromId, fromPin } pending wire start
+  let dragging = null;        // { id, startGx, startGy, startX, startY, moved }
   let wireGhost = null;       // <path> preview while wiring
   let ghostMoved = false;
 
@@ -258,8 +259,9 @@
    * PLACEMENT / DELETION / WIRING INTERACTION
    * ------------------------------------------------------------------ */
   function cellFromPoint(px, py) {
-    const gx = Math.round(px / CELL), gy = Math.round(py / CELL);
-    return { gx, gy, exact: Math.abs(px - gx*CELL) < CELL/2 && Math.abs(py - gy*CELL) < CELL/2 };
+    const gx = Math.max(0, Math.min(29, Math.floor(px / CELL)));
+    const gy = Math.max(0, Math.min(17, Math.floor(py / CELL)));
+    return { gx, gy };
   }
 
   function gateAt(px, py) {
@@ -355,14 +357,11 @@
     // gate body hit?
     const gate = gateAt(pt.x, pt.y);
     if (gate) {
-      if (gate.type === 'input' && !wiring) {
-        gate.value = gate.value ? 0 : 1;   // toggle the source
-        selectedId = gate.id;
-        render(); repaintValues(); autosave();
-        return;
-      }
       selectedId = gate.id;
+      dragging = { id: gate.id, startGx: gate.gx, startGy: gate.gy, startX: pt.x, startY: pt.y, moved: false };
+      els['gc-svg'].setPointerCapture && els['gc-svg'].setPointerCapture(ev.pointerId);
       render();
+      repaintValues();
       return;
     }
 
@@ -377,11 +376,42 @@
   });
 
   els['gc-svg'].addEventListener('pointermove', function (ev) {
-    if (!wiring) return;
     const pt = svgPoint(ev);
+    if (dragging) {
+      if (!dragging.moved && Math.hypot(pt.x - dragging.startX, pt.y - dragging.startY) > 6) {
+        dragging.moved = true;
+      }
+      if (dragging.moved) {
+        const c = cellFromPoint(pt.x, pt.y);
+        const g = gateById(dragging.id);
+        if (g && (c.gx !== g.gx || c.gy !== g.gy)) {
+          let occupied = false;
+          gates.forEach(function (other) { if (other.id !== g.id && other.gx === c.gx && other.gy === c.gy) occupied = true; });
+          if (!occupied) {
+            g.gx = c.gx;
+            g.gy = c.gy;
+            render();
+            repaintValues();
+          }
+        }
+      }
+      return;
+    }
+    if (!wiring) return;
     updateGhost(pt.x, pt.y);
   });
   els['gc-svg'].addEventListener('pointerup', function (ev) {
+    if (dragging) {
+      const g = gateById(dragging.id);
+      if (g && !dragging.moved && g.type === 'input') {
+        g.value = g.value ? 0 : 1; // click without drag toggles input
+        render();
+        repaintValues();
+      }
+      autosave();
+      dragging = null;
+      return;
+    }
     if (!wiring) return;
     const pt = svgPoint(ev);
     // did we release over an input pin?
@@ -392,7 +422,10 @@
       cancelWire();
     }
   });
-  els['gc-svg'].addEventListener('pointerleave', function () { if (wiring) cancelWire(); });
+  els['gc-svg'].addEventListener('pointerleave', function () {
+    if (wiring) cancelWire();
+    if (dragging) { autosave(); dragging = null; }
+  });
 
   // click an existing wire to delete it
   layerWires.addEventListener('click', function (ev) {
