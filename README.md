@@ -4,7 +4,8 @@ A digital logic simulator built with vanilla HTML, CSS, SVG, and Canvas. Place l
 
 Live demo: https://yugkartik007.github.io/sw26-gatecraft/
 
-![GateCraft SR-Latch running](assets/sr-latch-running.png)
+![GateCraft workbench](screenshots/home.png)
+![GateCraft simulation running](screenshots/running.png)
 
 ## Features
 
