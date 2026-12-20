@@ -9,9 +9,9 @@ Live demo: https://yugkartik007.github.io/sw26-gatecraft/
 ## Features
 
 - **Components (`1`–`9`):** Toggle Input, Clock (`0 <-> 1` every tick), AND, OR, NOT, XOR, NAND, NOR, and LED Output.
-- **Workspace & undo:** Click or press `1`–`9` to place on the 40px SVG grid, drag gates to move them, drag from an output pin to an input pin to wire, click a wire to remove it, press `Delete` to remove a selected gate, or use Undo/Redo (`Ctrl+Z` / `Ctrl+Shift+Z`).
+- **Workspace & undo:** Click or press `1`–`9` to place `52px` gates on the SVG board (`1200×720`, `1800×1080`, or `2400×1440`), drag gates freely to move them, click or drag from an output pin to any glowing green target input pin to wire (active `HIGH` wires animate with flowing current), click a wire to remove it, press `Delete` to remove a selected gate, or use Undo/Redo (`Ctrl+Z` / `Ctrl+Shift+Z`).
 - **Simulation & Truth Table:** Play/Pause (`Space`), Single-Step (`S`), 1–50 Hz tick speeds, live `TICK` counter + `FEEDBACK` badge, 64-tick square-wave timing diagram, and a **Live Truth Table** (`T`) where clicking any row injects those input bits into the circuit.
-- **Save, share & presets:** Includes Half Adder, SR-Latch, 3-inverter Oscillator, and Gated Latch presets, shareable `#circuit=...` URLs, JSON export/import, Clear board, and automatic `localStorage` saving.
+- **Save, share & presets:** Includes Half Adder, SR-Latch, 3-inverter Oscillator, and Gated Latch presets, shareable `#circuit=...` URLs, PNG & JSON export, JSON import, Clear board, and automatic `localStorage` saving.
 
 ## Running locally
 
