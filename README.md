@@ -13,7 +13,7 @@ No build step. Open `index.html` (or the live URL) — a Half Adder loads by def
 
 ## Live demo
 
-_Deploy link goes here._
+https://yugkartik007.github.io/sw26-gatecraft/
 
 ## Screenshot
 
