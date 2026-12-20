@@ -145,23 +145,23 @@ body {
 .gc-hint kbd { border: 1.5px solid var(--muted); padding: 1px 4px; font-size: 9px; }
 
 /* SVG gate + wire styling */
-.gate .body { fill: #1A2130; stroke: var(--ink); stroke-width: 2; transition: fill .12s ease; }
-.gate.selected .body { stroke: var(--gold); stroke-width: 3; }
+.gate .body { fill: #161E2E; stroke: #475569; stroke-width: 1.8; transition: fill .12s ease, stroke .12s ease; }
+.gate.selected .body { stroke: var(--gold); stroke-width: 2.5; filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.45)); }
 .gate .sym {
   fill: var(--ink); font-family: var(--font-mono);
   font-size: 13px; font-weight: 700; text-anchor: middle; pointer-events: none;
 }
-.gate-lead .body, .gate-led .body { fill: #1A2130; }
-.gate .body.led-on  { fill: var(--hi);  stroke: #0B0E14; }
-.gate .body.led-off { fill: #241418; stroke: var(--ink); }
+.gate-lead .body, .gate-led .body { fill: #161E2E; }
+.gate .body.led-on  { fill: var(--hi); stroke: #86EFAC; filter: drop-shadow(0 0 12px rgba(22, 163, 74, 0.75)); }
+.gate .body.led-off { fill: #261419; stroke: #7F1D1D; }
 
-.pin { fill: #0B0E14; stroke: var(--ink); stroke-width: 2; cursor: pointer; }
+.pin { fill: #0B0E14; stroke: #94A3B8; stroke-width: 1.8; cursor: pointer; }
 .pin.in { fill: var(--panel); }
-.pin.hi { fill: var(--hi); stroke: #0B0E14; }
-.pin.lo { fill: var(--lo); stroke: var(--ink); }
+.pin.hi { fill: var(--hi); stroke: #86EFAC; }
+.pin.lo { fill: var(--lo); stroke: #64748B; }
 
-.wire { stroke: var(--lo); stroke-width: 3; transition: stroke .1s ease; cursor: pointer; }
-.wire.hi { stroke: var(--hi); }
+.wire { stroke: #334155; stroke-width: 2.8; stroke-linecap: round; transition: stroke .1s ease; cursor: pointer; }
+.wire.hi { stroke: #22C55E; filter: drop-shadow(0 0 5px rgba(34, 197, 94, 0.65)); }
 .wire.ghost { stroke: var(--gold); stroke-dasharray: 5 4; }
 
 .gate-and .body, .gate-or .body, .gate-xor .body, .gate-not .body {
