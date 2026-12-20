@@ -7,6 +7,8 @@ Live demo: https://yugkartik007.github.io/sw26-gatecraft/
 ![GateCraft workbench](screenshots/home.png)
 ![GateCraft simulation running](screenshots/running.png)
 
+Demo video: [Watch on YouTube](https://youtu.be/H3lCa0SQ0a4)
+
 ## Features
 
 - **Components (`1`–`9`):** Toggle Input, Clock (`0 <-> 1` every tick), AND, OR, NOT, XOR, NAND, NOR, and LED Output.
