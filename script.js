@@ -390,15 +390,19 @@
 
   function beginWire(gateId, pinIndex) {
     wiring = { fromId: gateId };
+    ghostMoved = false;
     wireGhost = svgEl('path', { 'class': 'wire ghost', fill: 'none', 'data-ghost': '1' });
     layerGhost.appendChild(wireGhost);
+    layerGates.querySelectorAll('.pin-in').forEach(function (pinEl) {
+      if (pinEl.getAttribute('data-gate') !== gateId) pinEl.classList.add('targetable');
+    });
   }
   function updateGhost(px, py) {
     if (!wireGhost) return;
     const a = outPin(gateById(wiring.fromId));
     const dx = Math.max(24, Math.abs(py - a.y) * 0 + 30);
     wireGhost.setAttribute('d', 'M ' + a.x + ' ' + a.y + ' C ' + (a.x+dx) + ' ' + a.y + ', ' + (px-dx) + ' ' + py + ', ' + px + ' ' + py);
-    ghostMoved = true;
+    if (Math.hypot(px - a.x, py - a.y) > 8) ghostMoved = true;
   }
   function finishWire(toGateId, toPin) {
     if (!wiring || wiring.fromId === toGateId) { cancelWire(); return; }
@@ -413,6 +417,10 @@
   }
   function cancelWire() {
     wiring = null;
+    ghostMoved = false;
+    layerGates.querySelectorAll('.pin-in.targetable').forEach(function (pinEl) {
+      pinEl.classList.remove('targetable');
+    });
     if (wireGhost && wireGhost.parentNode) wireGhost.parentNode.removeChild(wireGhost);
     wireGhost = null;
   }
@@ -447,13 +455,17 @@
     // gate body hit?
     const gate = gateAt(pt.x, pt.y);
     if (gate) {
+      if (wiring) cancelWire();
       selectedId = gate.id;
-      dragging = { id: gate.id, startGx: gate.gx, startGy: gate.gy, startX: pt.x, startY: pt.y, moved: false };
+      const gp = gatePos(gate);
+      dragging = { id: gate.id, offsetX: pt.x - gp.x, offsetY: pt.y - gp.y, startX: pt.x, startY: pt.y, moved: false, pushed: false };
       els['gc-svg'].setPointerCapture && els['gc-svg'].setPointerCapture(ev.pointerId);
       render();
       repaintValues();
       return;
     }
+
+    if (wiring) { cancelWire(); return; }
 
     // empty cell → place selected gate type
     if (placing) {
@@ -468,21 +480,17 @@
   els['gc-svg'].addEventListener('pointermove', function (ev) {
     const pt = svgPoint(ev);
     if (dragging) {
-      if (!dragging.moved && Math.hypot(pt.x - dragging.startX, pt.y - dragging.startY) > 6) {
+      if (!dragging.moved && Math.hypot(pt.x - dragging.startX, pt.y - dragging.startY) > 4) {
         dragging.moved = true;
       }
       if (dragging.moved) {
-        const c = cellFromPoint(pt.x, pt.y);
         const g = gateById(dragging.id);
-        if (g && (c.gx !== g.gx || c.gy !== g.gy)) {
-          let occupied = false;
-          gates.forEach(function (other) { if (other.id !== g.id && other.gx === c.gx && other.gy === c.gy) occupied = true; });
-          if (!occupied) {
-            g.gx = c.gx;
-            g.gy = c.gy;
-            render();
-            repaintValues();
-          }
+        if (g) {
+          if (!dragging.pushed) { pushHistory(); dragging.pushed = true; }
+          g.gx = Math.max(0, Math.min(29, (pt.x - dragging.offsetX) / CELL));
+          g.gy = Math.max(0, Math.min(17, (pt.y - dragging.offsetY) / CELL));
+          render();
+          repaintValues();
         }
       }
       return;
@@ -508,7 +516,7 @@
     const target = document.elementFromPoint(ev.clientX, ev.clientY);
     if (target && target.hasAttribute && target.hasAttribute('data-role') && target.getAttribute('data-role') === 'in') {
       finishWire(target.getAttribute('data-gate'), Number(target.getAttribute('data-pin')));
-    } else {
+    } else if (ghostMoved) {
       cancelWire();
     }
   });
