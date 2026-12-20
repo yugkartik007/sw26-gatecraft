@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>GateCraft — Digital Logic Simulator</title>
   <meta name="description" content="Fixed-grid digital logic workbench: place gates, wire pins, run a double-buffered tick simulation, save/load JSON.">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <a class="skip-link" href="#toolbar">Skip to toolbar</a>
@@ -25,13 +25,15 @@
   <main class="gc-stage">
         <section id="toolbar" class="gc-tool" aria-label="Gate palette and controls">
       <fieldset class="palette" aria-label="Gates">
-        <legend>GATES</legend>
+        <legend>GATES (1–9)</legend>
         <button class="pal" data-gate="input"  type="button"><span class="sym">T</span>Toggle</button>
         <button class="pal" data-gate="clock"  type="button"><span class="sym">⏱</span>Clock</button>
         <button class="pal" data-gate="and"    type="button"><span class="sym">&amp;</span>AND</button>
         <button class="pal" data-gate="or"     type="button"><span class="sym">≥1</span>OR</button>
         <button class="pal" data-gate="not"    type="button"><span class="sym">1'</span>NOT</button>
         <button class="pal" data-gate="xor"    type="button"><span class="sym">⊕</span>XOR</button>
+        <button class="pal" data-gate="nand"   type="button"><span class="sym">⊼</span>NAND</button>
+        <button class="pal" data-gate="nor"    type="button"><span class="sym">⊽</span>NOR</button>
         <button class="pal" data-gate="led"    type="button"><span class="sym">●</span>LED</button>
       </fieldset>
 
@@ -49,10 +51,17 @@
             <option value="50">50 Hz</option>
           </select>
         </label>
+        <button id="btn-undo" class="ctrl" type="button" title="Undo (Ctrl+Z)" disabled>↶</button>
+        <button id="btn-redo" class="ctrl" type="button" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+        <button id="btn-truth" class="ctrl" type="button" title="Truth Table (T)">⊞ TRUTH</button>
         <button id="btn-preset-half" class="ctrl" type="button">◱ HALF ADDER</button>
         <button id="btn-preset-sr" class="ctrl" type="button">⌗ SR-LATCH</button>
+        <button id="btn-preset-osc" class="ctrl" type="button">∿ OSCILLATOR</button>
+        <button id="btn-preset-gated" class="ctrl" type="button">⏣ GATED LATCH</button>
+        <button id="btn-share" class="ctrl" type="button">🔗 SHARE</button>
         <button id="btn-export" class="ctrl" type="button">⤓ JSON</button>
         <button id="btn-import" class="ctrl" type="button">⤒ IMPORT</button>
+        <button id="btn-clear" class="ctrl" type="button">✕ CLEAR</button>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
       </div>
     </section>
@@ -83,12 +92,23 @@
         <canvas id="timing-canvas" width="900" height="92"></canvas>
       </div>
       <p class="gc-hint">
-        1) Pick a gate, click a cell to place it &nbsp;·&nbsp; 2) drag a gate to move or wire (○ out → ● in) &nbsp;·&nbsp; 3) <kbd>Del</kbd> deletes gate + wires &nbsp;·&nbsp; 4) <kbd>Space</kbd> single-steps.
+        1) Keys <kbd>1</kbd>–<kbd>9</kbd> or palette to place &nbsp;·&nbsp; 2) drag gate to move or wire (○ out → ● in) &nbsp;·&nbsp; 3) <kbd>Del</kbd> deletes &nbsp;·&nbsp; 4) <kbd>Space</kbd> play/pause · <kbd>S</kbd> step · <kbd>T</kbd> truth table.
       </p>
     </section>
   </main>
 
+  <div id="truth-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="truth-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong id="truth-title">LIVE TRUTH TABLE</strong>
+        <button id="btn-close-truth" class="ctrl" type="button">✕</button>
+      </div>
+      <p id="truth-note" class="modal-note">Click any row to inject those input bits into the live circuit.</p>
+      <div id="truth-body" class="truth-body"></div>
+    </div>
+  </div>
+
   <div id="toast-region" class="toasts" role="status" aria-live="polite"></div>
-  <script src="script.js"></script>
+  <script src="script.js?v=2"></script>
 </body>
 </html>

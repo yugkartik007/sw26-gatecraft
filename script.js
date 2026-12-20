@@ -14,13 +14,19 @@
     or:    { ins: 2, outs: 1, label: '≥1' },
     not:   { ins: 1, outs: 1, label: "1'" },
     xor:   { ins: 2, outs: 1, label: '⊕' },
+    nand:  { ins: 2, outs: 1, label: '⊼' },
+    nor:   { ins: 2, outs: 1, label: '⊽' },
     led:   { ins: 1, outs: 0, label: '●' },
   };
+  const GATE_KEYS = ['input', 'clock', 'and', 'or', 'not', 'xor', 'nand', 'nor', 'led'];
 
   // STATE
   let gates = new Map();
   let wires = new Map();
   let idSeq = 1;
+  let tickCount = 0;
+  let historyUndo = [];
+  let historyRedo = [];
 
   let selectedId = null;        // gate selected for deletion / wire origin
   let placing = null;          // gate type currently being placed (from palette)
@@ -37,8 +43,10 @@
 
   const els = {};
   ['gc-svg','layer-wires','layer-gates','layer-ghost','gc-status','toast-region',
-   'btn-play','btn-step','tick-speed','btn-preset-half','btn-preset-sr',
-   'btn-export','btn-import','import-file','timing-canvas','btn-clear-wave'].forEach((id)=>{ els[id]=document.getElementById(id); });
+   'btn-play','btn-step','tick-speed','btn-undo','btn-redo','btn-truth',
+   'btn-preset-half','btn-preset-sr','btn-preset-osc','btn-preset-gated',
+   'btn-share','btn-export','btn-import','btn-clear','import-file',
+   'timing-canvas','btn-clear-wave','truth-modal','btn-close-truth','truth-body','truth-note'].forEach((id)=>{ els[id]=document.getElementById(id); });
 
   const layerWires = els['layer-wires'];
   const layerGates = els['layer-gates'];
@@ -175,10 +183,35 @@
     return found;
   }
 
+  function hasCycle() {
+    const adj = new Map();
+    wires.forEach(function (w) {
+      if (!adj.has(w.fromId)) adj.set(w.fromId, []);
+      adj.get(w.fromId).push(w.toId);
+    });
+    const state = new Map();
+    function dfs(u) {
+      state.set(u, 1);
+      const next = adj.get(u) || [];
+      for (let i = 0; i < next.length; i++) {
+        const v = next[i];
+        if (state.get(v) === 1) return true;
+        if (!state.has(v) && dfs(v)) return true;
+      }
+      state.set(u, 2);
+      return false;
+    }
+    for (const id of gates.keys()) {
+      if (!state.has(id) && dfs(id)) return true;
+    }
+    return false;
+  }
+
   function updateStatus() {
     if (!els['gc-status']) return;
-    els['gc-status'].textContent = (playing ? 'RUNNING' : 'PAUSED') + ' · ' + tickHz + ' HZ' +
-      (wires.size ? ' · ' + wires.size + ' WIRE' + (wires.size === 1 ? '' : 'S') : '');
+    const tStr = String(tickCount).padStart(4, '0');
+    els['gc-status'].textContent = (playing ? 'RUNNING' : 'PAUSED') + ' · ' + tickHz + ' HZ · TICK ' + tStr +
+      ' · ' + gates.size + 'G/' + wires.size + 'W' + (hasCycle() ? ' · FEEDBACK' : '');
   }
 
   // DOUBLE-BUFFERED TICK ENGINE
@@ -190,6 +223,8 @@
       case 'or':    return (ins[0] || ins[1]) ? 1 : 0;
       case 'not':   return ins[0] ? 0 : 1;
       case 'xor':   return (ins[0] !== ins[1]) ? 1 : 0;
+      case 'nand':  return (ins[0] && ins[1]) ? 0 : 1;
+      case 'nor':   return (ins[0] || ins[1]) ? 0 : 1;
       case 'led':   return ins[0] ? 1 : 0;      // output mirrors its input (for display)
       default:      return 0;
     }
@@ -213,6 +248,7 @@
     });
     // commit the buffer (this is the "write to next" half of double buffering)
     next.forEach(function (v, id) { const g = gateById(id); if (g) g.value = v; });
+    tickCount += 1;
     recordWave();
     repaintValues();
   }
@@ -329,6 +365,7 @@
     let occupied = false;
     gates.forEach(function (g) { if (g.gx === gx && g.gy === gy) occupied = true; });
     if (occupied) { toast('CELL OCCUPIED — PICK AN EMPTY GRID SLOT.', 'warn'); return; }
+    pushHistory();
     const g = addGate(type, gx, gy);
     render();
     repaintValues();
@@ -339,6 +376,7 @@
   function deleteGate(id) {
     const g = gateById(id);
     if (!g) return;
+    pushHistory();
     // cleanly remove every wire touching this gate
     let removed = 0;
     wires.forEach(function (w, wid) { if (w.fromId === id || w.toId === id) { wires.delete(wid); removed += 1; } });
@@ -366,6 +404,7 @@
     if (!wiring || wiring.fromId === toGateId) { cancelWire(); return; }
     const g = gateById(toGateId);
     if (!g || SPEC[g.type].ins <= toPin) { cancelWire(); return; }
+    pushHistory();
     addWire(wiring.fromId, toGateId, toPin);
     cancelWire();
     render();
@@ -482,19 +521,46 @@
   layerWires.addEventListener('click', function (ev) {
     const id = ev.target.getAttribute('data-id');
     if (!id || ev.target.getAttribute('data-ghost')) return;
+    pushHistory();
     wires.delete(id);
     render(); repaintValues(); autosave();
     toast('WIRE REMOVED.', 'info');
   });
 
+  function selectPaletteGate(type) {
+    placing = (placing === type) ? null : type;
+    document.querySelectorAll('.pal').forEach(function (b) {
+      const match = b.getAttribute('data-gate') === type && !!placing;
+      b.setAttribute('aria-pressed', String(match));
+      b.classList.toggle('active', match);
+    });
+    els['gc-svg'].style.cursor = placing ? 'copy' : 'crosshair';
+  }
+
   document.addEventListener('keydown', function (ev) {
+    const tag = (document.activeElement || {}).tagName || '';
+    if (/input|textarea|select/i.test(tag)) return;
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+      ev.preventDefault();
+      if (ev.shiftKey) redoCircuit(); else undoCircuit();
+      return;
+    }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedId) {
       ev.preventDefault();
       deleteGate(selectedId);
+      return;
     }
-    if (ev.key === 'Escape') { cancelWire(); selectedId = null; render(); }
-    if (ev.key === ' ' && !/input|select/i.test((document.activeElement||{}).tagName||'')) {
-      ev.preventDefault(); stepOnce();
+    if (ev.key === 'Escape') {
+      if (els['truth-modal'] && !els['truth-modal'].hidden) { closeTruthTable(); return; }
+      cancelWire(); selectedId = null; selectPaletteGate(null); render();
+      return;
+    }
+    if (ev.key === ' ') { ev.preventDefault(); playing ? pause() : play(); return; }
+    if (ev.key === 's' || ev.key === 'S' || ev.key === '.') { ev.preventDefault(); stepOnce(); return; }
+    if (ev.key === 't' || ev.key === 'T') { ev.preventDefault(); openTruthTable(); return; }
+    const idx = Number(ev.key) - 1;
+    if (ev.key >= '1' && ev.key <= '9' && GATE_KEYS[idx]) {
+      selectPaletteGate(GATE_KEYS[idx]);
     }
   });
 
@@ -507,10 +573,38 @@
       wires: [...wires.values()].map(function (w) { return { fromId: w.fromId, toId: w.toId, toPin: w.toPin }; })
     };
   }
+  function updateUndoBtns() {
+    if (els['btn-undo']) els['btn-undo'].disabled = historyUndo.length === 0;
+    if (els['btn-redo']) els['btn-redo'].disabled = historyRedo.length === 0;
+  }
+  function pushHistory() {
+    historyUndo.push(snapshot());
+    if (historyUndo.length > 40) historyUndo.shift();
+    historyRedo = [];
+    updateUndoBtns();
+  }
+  function undoCircuit() {
+    if (!historyUndo.length) { toast('NOTHING TO UNDO.', 'info'); return; }
+    historyRedo.push(snapshot());
+    applySnapshot(historyUndo.pop());
+    autosave();
+    updateUndoBtns();
+  }
+  function redoCircuit() {
+    if (!historyRedo.length) { toast('NOTHING TO REDO.', 'info'); return; }
+    historyUndo.push(snapshot());
+    applySnapshot(historyRedo.pop());
+    autosave();
+    updateUndoBtns();
+  }
+
   function applySnapshot(data) {
     cancelWire();
     gates = new Map(); wires = new Map();
-    (data.gates || []).forEach(function (g) { addGate(g.type, g.gx, g.gy); });
+    (data.gates || []).forEach(function (g) {
+      const added = addGate(g.type, g.gx, g.gy);
+      added.value = g.value ? 1 : 0;
+    });
     // re-map original ids: addGate returns new ids, so build an old->new map
     const remap = {};
     (data.gates || []).forEach(function (g, i) { remap[g.id] = [...gates.keys()][i]; });
@@ -520,16 +614,28 @@
     });
     if (typeof data.idSeq === 'number') idSeq = data.idSeq + 1; // stop imported ids from clashing (Q2)
     selectedId = null;
+    tickCount = 0;
     render(); repaintValues();
     clearWave();
+    updateUndoBtns();
   }
   function loadPreset(type) {
+    pushHistory();
     let data = null;
-    if (type === 'half') data = halfAdder();
+    let label = 'SR-LATCH';
+    if (type === 'half') { data = halfAdder(); label = 'HALF ADDER'; }
+    else if (type === 'osc') { data = oscillator(); label = 'OSCILLATOR'; }
+    else if (type === 'gated') { data = gatedLatch(); label = 'GATED LATCH'; }
     else data = srLatch();
     applySnapshot(data);
     autosave();
-    toast((type === 'half' ? 'HALF ADDER' : 'SR-LATCH') + ' LOADED.', 'ok');
+    toast(label + ' LOADED.', 'ok');
+  }
+  function clearBoard() {
+    pushHistory();
+    applySnapshot({ version: 1, idSeq: 1, gates: [], wires: [] });
+    autosave();
+    toast('BOARD CLEARED.', 'info');
   }
 
   // IDs are stable within the preset so wires reference them correctly
@@ -579,9 +685,176 @@
       ]
     };
   }
+  function oscillator() {
+    // 3-inverter ring oscillator + clock + XOR strobe
+    const C  = { id:'oC',  type:'clock', gx:1, gy:2, value:0 };
+    const I1 = { id:'oI1', type:'not',   gx:3, gy:4, value:0 };
+    const I2 = { id:'oI2', type:'not',   gx:5, gy:4, value:0 };
+    const I3 = { id:'oI3', type:'not',   gx:7, gy:4, value:0 };
+    const X  = { id:'oX',  type:'xor',   gx:8, gy:2, value:0 };
+    const L1 = { id:'oL1', type:'led',   gx:10, gy:4, value:0 };
+    const L2 = { id:'oL2', type:'led',   gx:10, gy:2, value:0 };
+    return {
+      version: 1, idSeq: 300,
+      gates: [C, I1, I2, I3, X, L1, L2],
+      wires: [
+        { fromId:'oI1', toId:'oI2', toPin:0 },
+        { fromId:'oI2', toId:'oI3', toPin:0 },
+        { fromId:'oI3', toId:'oI1', toPin:0 },
+        { fromId:'oI3', toId:'oL1', toPin:0 },
+        { fromId:'oC',  toId:'oX',  toPin:0 },
+        { fromId:'oI3', toId:'oX',  toPin:1 },
+        { fromId:'oX',  toId:'oL2', toPin:0 },
+      ]
+    };
+  }
+  function gatedLatch() {
+    // Clock-gated SR-Latch using AND + NOR gates
+    const S  = { id:'gS',  type:'input', gx:1, gy:2, value:0 };
+    const EN = { id:'gEN', type:'input', gx:1, gy:4, value:1 };
+    const R  = { id:'gR',  type:'input', gx:1, gy:6, value:0 };
+    const A1 = { id:'gA1', type:'and',   gx:3, gy:2, value:0 };
+    const A2 = { id:'gA2', type:'and',   gx:3, gy:6, value:0 };
+    const N1 = { id:'gN1', type:'nor',   gx:5, gy:3, value:0 };
+    const N2 = { id:'gN2', type:'nor',   gx:5, gy:5, value:0 };
+    const Q  = { id:'gQ',  type:'led',   gx:8, gy:3, value:0 };
+    const Qb = { id:'gQb', type:'led',   gx:8, gy:5, value:0 };
+    return {
+      version: 1, idSeq: 400,
+      gates: [S, EN, R, A1, A2, N1, N2, Q, Qb],
+      wires: [
+        { fromId:'gS',  toId:'gA1', toPin:0 },
+        { fromId:'gEN', toId:'gA1', toPin:1 },
+        { fromId:'gR',  toId:'gA2', toPin:0 },
+        { fromId:'gEN', toId:'gA2', toPin:1 },
+        { fromId:'gA1', toId:'gN1', toPin:0 },
+        { fromId:'gN2', toId:'gN1', toPin:1 },
+        { fromId:'gA2', toId:'gN2', toPin:0 },
+        { fromId:'gN1', toId:'gN2', toPin:1 },
+        { fromId:'gN1', toId:'gQ',  toPin:0 },
+        { fromId:'gN2', toId:'gQb', toPin:0 },
+      ]
+    };
+  }
+
+  function closeTruthTable() {
+    if (els['truth-modal']) els['truth-modal'].hidden = true;
+  }
+  function openTruthTable() {
+    if (!els['truth-modal'] || !els['truth-body']) return;
+    const inputs = [...gates.values()].filter(function (g) { return g.type === 'input'; });
+    const leds = [...gates.values()].filter(function (g) { return g.type === 'led'; });
+    if (!inputs.length || !leds.length) {
+      els['truth-note'].textContent = 'Add at least 1 Toggle Input and 1 LED Output to generate a truth table.';
+      els['truth-body'].textContent = '';
+      els['truth-modal'].hidden = false;
+      return;
+    }
+    const cappedIns = inputs.slice(0, 5);
+    const feedback = hasCycle();
+    els['truth-note'].textContent = (feedback
+      ? 'Sequential/feedback circuit: outputs settled after 12 ticks. '
+      : '') + 'Click any row to inject those input bits into the live circuit.';
+
+    const rows = [];
+    const total = 1 << cappedIns.length;
+    for (let mask = 0; mask < total; mask++) {
+      const simVals = new Map();
+      gates.forEach(function (g) { simVals.set(g.id, 0); });
+      cappedIns.forEach(function (g, idx) {
+        simVals.set(g.id, (mask >> (cappedIns.length - 1 - idx)) & 1);
+      });
+      for (let t = 0; t < 12; t++) {
+        const next = new Map();
+        gates.forEach(function (g) {
+          const ins = [];
+          for (let i = 0; i < SPEC[g.type].ins; i++) {
+            const w = wireInto(g.id, i);
+            ins.push(w ? (simVals.get(w.fromId) || 0) : 0);
+          }
+          next.set(g.id, evaluateGate(g.type, ins, simVals.get(g.id) || 0));
+        });
+        next.forEach(function (v, id) { simVals.set(id, v); });
+      }
+      rows.push({
+        inBits: cappedIns.map(function (g) { return simVals.get(g.id) || 0; }),
+        outBits: leds.map(function (g) { return simVals.get(g.id) || 0; })
+      });
+    }
+
+    const tbl = document.createElement('table');
+    tbl.className = 'truth-table';
+    const thead = document.createElement('thead');
+    const hr = document.createElement('tr');
+    cappedIns.forEach(function (g, i) {
+      const th = document.createElement('th');
+      th.textContent = 'IN ' + (i + 1) + ' (' + g.id + ')';
+      hr.appendChild(th);
+    });
+    leds.forEach(function (g, i) {
+      const th = document.createElement('th');
+      th.textContent = 'LED ' + (i + 1) + ' (' + g.id + ')';
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    tbl.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    rows.forEach(function (row) {
+      const tr = document.createElement('tr');
+      row.inBits.concat(row.outBits).forEach(function (bit) {
+        const td = document.createElement('td');
+        td.className = bit ? 'hi' : 'lo';
+        td.textContent = String(bit);
+        tr.appendChild(td);
+      });
+      tr.addEventListener('click', function () {
+        cappedIns.forEach(function (g, i) { g.value = row.inBits[i]; });
+        for (let k = 0; k < 6; k++) stepSimulation();
+        autosave();
+        closeTruthTable();
+        toast('INJECTED [' + row.inBits.join(', ') + '] INTO LIVE CIRCUIT.', 'ok');
+      });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    els['truth-body'].textContent = '';
+    els['truth-body'].appendChild(tbl);
+    els['truth-modal'].hidden = false;
+  }
+
+  function shareCircuit() {
+    try {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(snapshot()))));
+      const url = window.location.origin + window.location.pathname + '#circuit=' + encoded;
+      window.history.replaceState(null, '', '#circuit=' + encoded);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          toast('SHAREABLE CIRCUIT URL COPIED.', 'ok');
+        }, function () {
+          toast('URL HASH UPDATED — COPY FROM ADDRESS BAR.', 'info');
+        });
+      } else {
+        toast('URL HASH UPDATED — COPY FROM ADDRESS BAR.', 'info');
+      }
+    } catch (e) {
+      toast('COULD NOT ENCODE CIRCUIT.', 'warn');
+    }
+  }
 
   function autosave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); } catch (e) {} }
   function restore() {
+    if (window.location.hash && window.location.hash.indexOf('#circuit=') === 0) {
+      try {
+        const raw = decodeURIComponent(escape(atob(window.location.hash.slice(9))));
+        const shared = JSON.parse(raw);
+        if (shared && Array.isArray(shared.gates)) {
+          applySnapshot(shared);
+          toast('LOADED SHARED CIRCUIT FROM URL.', 'ok');
+          return;
+        }
+      } catch (e) {}
+    }
     let data = null;
     try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { data = null; }
     if (data && Array.isArray(data.gates)) { applySnapshot(data); return; }
@@ -621,13 +894,7 @@
   function wirePalette() {
     document.querySelectorAll('.pal').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        const type = btn.getAttribute('data-gate');
-        placing = (placing === type) ? null : type;
-        document.querySelectorAll('.pal').forEach(function (b) {
-          b.setAttribute('aria-pressed', String(b === btn && placing));
-          b.classList.toggle('active', b === btn && placing);
-        });
-        els['gc-svg'].style.cursor = placing ? 'copy' : 'crosshair';
+        selectPaletteGate(btn.getAttribute('data-gate'));
       });
     });
   }
@@ -638,10 +905,23 @@
       tickHz = Number(els['tick-speed'].value) || 5;
       if (playing) { pause(); play(); }
     });
+    if (els['btn-undo']) els['btn-undo'].addEventListener('click', undoCircuit);
+    if (els['btn-redo']) els['btn-redo'].addEventListener('click', redoCircuit);
+    if (els['btn-truth']) els['btn-truth'].addEventListener('click', openTruthTable);
+    if (els['btn-close-truth']) els['btn-close-truth'].addEventListener('click', closeTruthTable);
+    if (els['truth-modal']) {
+      els['truth-modal'].addEventListener('click', function (ev) {
+        if (ev.target === els['truth-modal']) closeTruthTable();
+      });
+    }
     els['btn-preset-half'].addEventListener('click', function () { loadPreset('half'); });
     els['btn-preset-sr'].addEventListener('click', function () { loadPreset('sr'); });
+    if (els['btn-preset-osc']) els['btn-preset-osc'].addEventListener('click', function () { loadPreset('osc'); });
+    if (els['btn-preset-gated']) els['btn-preset-gated'].addEventListener('click', function () { loadPreset('gated'); });
+    if (els['btn-share']) els['btn-share'].addEventListener('click', shareCircuit);
     els['btn-export'].addEventListener('click', exportJSON);
     els['btn-import'].addEventListener('click', function () { els['import-file'].click(); });
+    if (els['btn-clear']) els['btn-clear'].addEventListener('click', clearBoard);
     els['import-file'].addEventListener('change', importJSON);
     if (els['btn-clear-wave']) els['btn-clear-wave'].addEventListener('click', clearWave);
   }
