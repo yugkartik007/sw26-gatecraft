@@ -134,7 +134,7 @@ body {
 .svg-scroll {
   flex: 1 1 auto; min-height: 0; overflow: auto;
 }
-#gc-svg { width: 1200px; height: 720px; display: block; cursor: crosshair; touch-action: none; }
+#gc-svg { width: 100%; min-width: 1200px; height: 100%; min-height: 720px; display: block; cursor: crosshair; touch-action: none; }
 
 .timing-dock {
   flex: 0 0 auto;
