@@ -29,3 +29,15 @@ Open `index.html` in any browser. No build tools or external libraries.
 - **Deleting gates & avoiding ID clashes (`deleteGate` and `applySnapshot`):**
   When `deleteGate(id)` runs, it first loops through `wires` and deletes every wire where `w.fromId === id || w.toId === id`, then removes the gate from `gates`, re-renders both SVG layers, and saves.
   When importing a JSON file, `applySnapshot(data)` rebuilds the gates with fresh IDs and sets `idSeq = data.idSeq + 1` (using the saved `idSeq` from the JSON), so any new gate placed afterward gets a higher ID and never clashes with imported ones.
+
+## How I built it
+
+1. Built the 40px SVG grid, gate placement/dragging, and drag-to-wire pin connections.
+2. Implemented the tick-based logic engine (`Toggle`, `Clock`, `AND`, `OR`, `NOT`, `XOR`, `LED`) with Play/Pause, Single-Step, and 1–50 Hz speed control.
+3. Added the live 64-tick canvas timing diagram, Half Adder & SR-Latch presets, and JSON export/import with `localStorage` persistence.
+
+## Issues & bugs I ran into
+
+- **Feedback loops causing stack overflows:** Evaluating gate outputs recursively broke as soon as an SR-Latch wired outputs back into inputs. Switched `stepSimulation()` to a double-buffered `next` Map so every gate reads from the previous tick's values.
+- **Dangling wires after deleting a gate:** Removing a gate left stale entries in `wires` pointing to a missing node; updated `deleteGate()` to strip connected wires first.
+- **ID collisions after JSON import:** Placing a new gate after importing a saved circuit could reuse an existing ID until `applySnapshot()` synced `idSeq` above the imported maximum.
