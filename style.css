@@ -1,16 +1,16 @@
 :root {
-  --bg: #0C1817;
-  --panel: rgba(16, 33, 31, 0.78);
-  --ink: #F3EEE8;
-  --muted: #8FA8A4;
-  --border: 1px solid rgba(243, 238, 232, 0.14);
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
-  --hi: #2DD4BF;
-  --lo: #3E5451;
-  --accent: #FF6845;
-  --accent-2: #17645F;
-  --gold: #FF6845;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bg: #0B0D13;
+  --panel: rgba(24, 27, 36, 0.68);
+  --ink: #F5F5F7;
+  --muted: #98989D;
+  --border: 1px solid rgba(255, 255, 255, 0.14);
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+  --hi: #30D158;
+  --lo: #3A3F4B;
+  --accent: #0A84FF;
+  --accent-2: #0071E3;
+  --gold: #5AC8FA;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -39,7 +39,10 @@ body {
   font-size: 18px; background: var(--accent-2); color: #F3EEE8;
   border-radius: 10px; padding: 4px 8px;
 }
-.brand-text strong { font-size: clamp(16px, 2.2vw, 20px); letter-spacing: 1px; display: block; }
+.brand-text strong {
+  font-family: "New York", "Iowan Old Style", Georgia, serif;
+  font-size: clamp(19px, 2.4vw, 23px); letter-spacing: -0.02em; display: block;
+}
 .brand-text strong .hl { color: var(--accent); }
 .brand-text small { font-size: 9px; letter-spacing: 1.4px; color: var(--muted); display: block; }
 .gc-status {
