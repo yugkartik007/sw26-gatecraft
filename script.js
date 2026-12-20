@@ -43,8 +43,7 @@
 
   const els = {};
   ['gc-svg','layer-wires','layer-gates','layer-ghost','gc-status','toast-region',
-   'btn-play','btn-step','tick-speed','board-size','btn-undo','btn-redo','btn-truth',
-   'btn-preset-half','btn-preset-sr','btn-preset-osc','btn-preset-gated',
+   'btn-play','btn-step','tick-speed','board-size','preset-select','btn-undo','btn-redo','btn-truth',
    'btn-share','btn-export-png','btn-export','btn-import','btn-clear','import-file',
    'timing-canvas','btn-clear-wave','truth-modal','btn-close-truth','truth-body','truth-note'].forEach((id)=>{ els[id]=document.getElementById(id); });
 
@@ -952,10 +951,14 @@
         if (ev.target === els['truth-modal']) closeTruthTable();
       });
     }
-    els['btn-preset-half'].addEventListener('click', function () { loadPreset('half'); });
-    els['btn-preset-sr'].addEventListener('click', function () { loadPreset('sr'); });
-    if (els['btn-preset-osc']) els['btn-preset-osc'].addEventListener('click', function () { loadPreset('osc'); });
-    if (els['btn-preset-gated']) els['btn-preset-gated'].addEventListener('click', function () { loadPreset('gated'); });
+    if (els['preset-select']) {
+      els['preset-select'].addEventListener('change', function () {
+        if (els['preset-select'].value) {
+          loadPreset(els['preset-select'].value);
+          els['preset-select'].value = '';
+        }
+      });
+    }
     if (els['btn-share']) els['btn-share'].addEventListener('click', shareCircuit);
     if (els['btn-export-png']) els['btn-export-png'].addEventListener('click', exportPNG);
     els['btn-export'].addEventListener('click', exportJSON);
